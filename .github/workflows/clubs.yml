@@ -1,0 +1,26 @@
+name: Refresh club directory
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '8,23,38,53 * * * *'
+permissions:
+  contents: write
+concurrency: public-club-directory
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 scripts/clubs.py
+      - name: Save changes only
+        run: |
+          if ! git diff --quiet -- clubs.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- clubs.json
+            git commit -m "Cập nhật danh mục võ đường"
+            git push origin HEAD:main
+          fi
