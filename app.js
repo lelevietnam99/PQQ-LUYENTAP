@@ -30,8 +30,8 @@ async function run(job){
   if(modal.open){$('error').textContent=msg;status('')}else status(msg);
  }finally{if($('club'))$('club').disabled=false;busy=false;if(submit)submit.disabled=false}
 }
-async function request(url,body){
- const r=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(65000),...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+async function request(url,body,keepalive=false){
+ const r=await fetch(url,{keepalive,credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(65000),...(body?{method:'POST',body:JSON.stringify(body)}:{})});
  if(!r.ok)throw Error('Máy chủ chưa sẵn sàng.');
  let d;try{d=await r.json()}catch{throw Error('Kiểm tra URL triển khai Web App và quyền truy cập.')}
  if(!d.ok)throw Error(d.error||'Yêu cầu không thành công.');
@@ -41,24 +41,83 @@ function api(action,extra={}){
  if(!endpoint)throw Error('Máy chủ chưa được triển khai. Bạn vẫn có thể xem giáo trình.');
  return request(endpoint,{club,session,action,...extra});
 }
+const deviceKey='pqq-training-device-v2';
+let deviceStore,deadline=0;
+function theme(){
+ const teacher=role==='teacher'&&!viewOnly;
+ document.body.dataset.role=teacher?'teacher':'student';
+ document.querySelector('.brand small').textContent=viewOnly?'GIÁO TRÌNH':teacher?'GIÁO VIÊN':'VÕ SINH';
+ document.querySelector('meta[name="theme-color"]').content=teacher?'#313779':'#133e36';
+}
+function stored(store){
+ try{return JSON.parse(store.getItem(deviceKey)||'null')}catch{return null}
+}
+function expire(){
+ clearTimeout(expires);
+ if(!session)return;
+ const remaining=deadline-Date.now();
+ if(remaining<=0)return leave().then(()=>status('Đã hết phiên. Vui lòng đăng nhập lại.'));
+ expires=setTimeout(expire,Math.min(remaining,86400000));
+}
+function rememberDevice(account,remember,who){
+ deadline=account.until||Date.now()+89*60000;
+ const record={session,club,role,until:deadline,who:who||''};
+ try{
+  const prev=stored(localStorage);
+  if(prev&&prev.session!==session){
+   if(!remember)localStorage.removeItem(deviceKey);
+   request(endpoint,{action:'logout',club:prev.club,session:prev.session},true).catch(()=>{});
+  }
+  sessionStorage.removeItem(deviceKey);
+  deviceStore=remember?localStorage:sessionStorage;
+  deviceStore.setItem(deviceKey,JSON.stringify(record));
+  const route=new URL(location.href);if(!scanner||role==='student')route.searchParams.set('mode',role);route.searchParams.delete('profile');route.searchParams.delete('club');history.replaceState(null,'',route.href);
+ }catch{deviceStore=null;status('Trình duyệt chặn lưu phiên. Bạn sẽ cần đăng nhập lại khi tải trang.')}
+}
+async function enter(){
+ const token=session;
+ await sync();
+ if(!session||token!==session||!data)return;
+ role=data.teacher?'teacher':'student';uid=data.teacher?'':data.people[0].uid;
+ queue=data.teacher?loadQueue():[];level=currentLevel(person(uid));
+ page=data.teacher?(scanner?'scan':'inbox'):'path';
+ readAt=Number(localStorage.getItem('pqq-read:'+uid)||0);
+ deadline=data.until||deadline;expire();render();
+}
+function restore(){
+ if(guest)return false;
+ for(const store of [sessionStorage,localStorage]){
+  const d=stored(store);
+  if(!d)continue;
+  if(!/^[a-f0-9]{64}$/.test(d.session)||!(d.until>Date.now())){store.removeItem(deviceKey);continue}
+  if((club&&String(d.club)!==club)||(params.get('profile')&&d.who!==params.get('profile'))||
+   (((scanner&&params.get('mode')!=='student')||params.get('mode')==='teacher')&&d.role!=='teacher')||(params.get('mode')==='student'&&d.role!=='student'))continue;
+  deviceStore=store;role=d.role;club=d.club;session=d.session;deadline=d.until;theme();return true
+ }
+ return false
+}
+function checkDevice(){
+ if(session&&deviceStore&&stored(deviceStore)?.session!==session)leave(false);
+ else if(session&&Date.now()>=deadline)expire()
+}
+window.addEventListener('storage',e=>{if(e.key===deviceKey||e.key===null)checkDevice()});
+window.addEventListener('pageshow',checkDevice);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDevice()});
 function entry(){
- viewOnly=false;
+ viewOnly=false;theme();
  $('actions').innerHTML=btn('Xem giáo trình','preview');
- $('main').innerHTML='<div class="login"><div class="hero"><span class="eyebrow">PHẬT QUANG QUYỀN · PQQ</span><h1>'+(scanner?'Điểm danh<br>tại võ đường':'Lộ trình<br>luyện tập')+'</h1><p>'+(scanner?'Đăng nhập quản trị CLB để quét thẻ. Mỗi võ sinh được ghi một lần trong mỗi buổi.':'Theo dõi từng cấp đai, nộp bài tập và xem nhận xét của giáo viên.')+'</p><div class="line"><div class="stat"><b>19</b><small>Cấp đai</small></div><div class="stat"><b>'+total+'</b><small>Mục luyện tập</small></div></div></div><section class="panel"><nav>'+btn('Võ sinh','student','',role==='student'?'active':'')+btn('Giáo viên','teacher','',role==='teacher'?'active':'')+'</nav><h2>'+(role==='teacher'?'Quản trị CLB':'Luyện tập ngay')+'</h2><form id="login"><label>Võ đường<select required id="club"><option value="">Chọn CLB</option>'+catalog.map(c=>'<option value="'+Number(c.id)+'">'+esc(c.id+'. '+c.name)+'</option>').join('')+'</select></label>'+(role==='student'?'<label>Võ sinh<select required id="member"><option value="">Chọn CLB trước</option></select></label>':'')+'<label>'+(role==='teacher'?'Mật khẩu quản trị CLB':'Mã truy cập do giáo viên cấp')+'<input type="password" id="secret" maxlength="256" required autocomplete="off"></label><button>Đăng nhập</button></form><p>'+(role==='teacher'?'Dùng mật khẩu của đúng võ đường trên CLBX.':'Chưa có mã? Nhờ giáo viên chọn tên bạn trong mục Võ sinh rồi bấm Cấp mã.')+'</p></section></div>';
+ $('main').innerHTML='<div class="login"><div class="hero"><span class="eyebrow">PHẬT QUANG QUYỀN · PQQ</span><h1>'+(scanner?'Điểm danh<br>tại võ đường':'Lộ trình<br>luyện tập')+'</h1><p>'+(scanner?'Đăng nhập quản trị CLB để quét thẻ. Mỗi võ sinh được ghi một lần trong mỗi buổi.':'Theo dõi từng cấp đai, nộp bài tập và xem nhận xét của giáo viên.')+'</p><div class="line"><div class="stat"><b>19</b><small>Cấp đai</small></div><div class="stat"><b>'+total+'</b><small>Mục luyện tập</small></div></div></div><section class="panel"><nav>'+btn('Võ sinh','student','',role==='student'?'active':'')+btn('Giáo viên','teacher','',role==='teacher'?'active':'')+'</nav><h2>'+(role==='teacher'?'Quản trị CLB':'Luyện tập ngay')+'</h2><form id="login"><label>Võ đường<select required id="club"><option value="">Chọn CLB</option>'+catalog.map(c=>'<option value="'+Number(c.id)+'">'+esc(c.id+'. '+c.name)+'</option>').join('')+'</select></label>'+(role==='student'?'<label>Võ sinh<select required id="member"><option value="">Chọn CLB trước</option></select></label>':'')+'<label>'+(role==='teacher'?'Mật khẩu quản trị CLB':'Mật khẩu hoặc mã giáo viên cấp')+'<input type="password" id="secret" maxlength="256" required autocomplete="off"></label><label class="remember"><input id="remember" type="checkbox" checked>Ghi nhớ đăng nhập tối đa 30 ngày</label><small>Bỏ chọn trên máy dùng chung. Phiên tạm kéo dài tối đa 90 phút trong thẻ này.</small><button>Đăng nhập</button></form><p>'+(role==='teacher'?'Dùng mật khẩu của đúng võ đường trên CLBX.':'Chưa có mã? Nhờ giáo viên chọn tên bạn trong mục Võ sinh rồi bấm Mật khẩu → Cấp mã mới.')+'</p></section></div>';
  $('club').value=club;
  $('club').onchange=()=>{club=$('club').value;$('secret').value='';populate()};
  $('login').onsubmit=e=>{
-  e.preventDefault();const pw=$('secret').value,who=$('member')?.value;$('secret').value='';
+  e.preventDefault();const remember=$('remember').checked,pw=$('secret').value,who=$('member')?.value;$('secret').value='';
   run(async()=>{
    $('club').disabled=true;
-   const account=role==='teacher'?await api('teacher',{token:(await request(clb,{action:'login',id:club,password:pw})).token}):await api('student',{uid:who,pin:pw});
+   const account=role==='teacher'?await api('teacher',{remember,token:(await request(clb,{action:'login',id:club,password:pw})).token}):await api('student',{remember,uid:who,pin:pw});
    session=account.session;
-   await sync();uid=data.teacher?'':data.people[0].uid;
-   queue=data.teacher?loadQueue():[];level=currentLevel(person(uid));
-   page=data.teacher?(scanner?'scan':'inbox'):'path';
-   readAt=Number(localStorage.getItem('pqq-read:'+uid)||0);
-   expires=setTimeout(()=>leave().then(()=>status('Đã hết phiên, vui lòng đăng nhập lại.')),89*60000);
-   render();
+   rememberDevice(account,remember,who);
+   await enter();
+   if(!account.until)status("Máy chủ cũ chỉ hỗ trợ phiên tối đa 90 phút. Đăng nhập lại sau khi nâng cấp.");
   });
  };
  populate();
@@ -77,9 +136,11 @@ async function populate(){
   else if(!members.length)status('Giáo viên cần đăng nhập CLB lần đầu để tạo mã hồ sơ.');
  }catch{if(i===lookup)status('Chưa tải được võ sinh. Chọn lại CLB để thử lại.')}
 }
-async function leave(){
+async function leave(revoke=true){
  clearTimeout(expires);generation++;const old=session;
- if(old)api('logout').catch(()=>{});
+ if(old&&deviceStore&&stored(deviceStore)?.session===old)deviceStore.removeItem(deviceKey);
+ if(old&&revoke)request(endpoint,{action:'logout',club,session:old},true).catch(()=>{if(!session)status('Đã thoát trên máy này. Chưa xác nhận được với máy chủ.')});
+ deviceStore=null;deadline=0;
  session='';data=null;uid='';page='';queue=[];modal.close();await stopCam();entry();
 }
 function preview(){
@@ -97,10 +158,11 @@ const title=id=>allTasks().find(t=>t.id===id)?.title||id;
 const pending=()=>data.works.filter(w=>w.score==null).sort((a,b)=>b.at-a.at);
 const dated=()=>data.works.filter(w=>w.score!=null).sort((a,b)=>b.graded-a.graded);
 function render(){
+ theme();
  const main=$('main');
  if(!data)return;
  const t=data.teacher,p=person(uid),count=t?pending().length:dated().filter(w=>w.graded>readAt).length+data.tasks.filter(x=>x.at>readAt).length;
- $('actions').innerHTML=viewOnly?btn('Đăng nhập','exit'):btn('🔔 Thông báo · '+count,'inbox','',count?'gold':'ghost')+btn('Đăng xuất','exit');
+ $('actions').innerHTML=viewOnly?btn('Đăng nhập','exit'):btn('🔔 Thông báo · '+count,'inbox','',count?'gold':'ghost')+btn('Đăng xuất','exit','','signout');
  const nav=t?[['inbox','Chấm điểm'],['members','Võ sinh & thẻ'],['path','Lộ trình'],['rank','Xếp hạng'],['scan','Điểm danh']]:[['path','Luyện tập'],['inbox','Nhận xét'],['rank','Xếp hạng'],['card','Thẻ của tôi'],['visits','Chuyên cần']];
  const stat=(n,label)=>'<div class="stat"><b>'+n+'</b><small>'+label+'</small></div>';
  const graded=dated().length;
@@ -150,7 +212,7 @@ function roster(v){
  function draw(){
   $('members').innerHTML=filtered().map(p=>{
    const img=imageUrl(p.photo),n=data.works.filter(w=>w.uid===p.uid&&w.score!=null).length;
-   return '<div class="item">'+(img?'<img alt="" loading="lazy" class="photo" src="'+esc(img)+'">':'<span class="photo">—</span>')+'<div class="info"><b>'+esc(p.name)+'</b><p>'+esc(p.belt)+' · '+p.uid.slice(-5)+'</p><small>'+n+' bài đã chấm</small></div>'+btn('Tiến độ','watch',p.uid)+btn('Thẻ QR','card',p.uid)+btn('Cấp mã','pin',p.uid)+'</div>';
+   return '<div class="item">'+(img?'<img alt="" loading="lazy" class="photo" src="'+esc(img)+'">':'<span class="photo">—</span>')+'<div class="info"><b>'+esc(p.name)+'</b><p>'+esc(p.belt)+' · '+p.uid.slice(-5)+'</p><small>'+n+' bài đã chấm</small></div>'+btn('Tiến độ','watch',p.uid)+btn('Thẻ QR','card',p.uid)+btn('Mật khẩu','password',p.uid)+'</div>';
   }).join('')||'<p>Không tìm thấy võ sinh.</p>';
  }
  $('filter').oninput=draw;draw();
@@ -162,11 +224,18 @@ function form(titleText,html,label,save){
  $('edit').onsubmit=e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));run(async()=>{
   const result=await save(fields);
   if(!data)return;
-  if(result.code){
-   show('Mã truy cập · '+person(result.uid).name,'<h2>'+esc(result.code)+'</h2><p>Chỉ hiển thị lần này. Gửi riêng mã và đường dẫn cho võ sinh.</p><input readonly value="https://lelevietnam99.github.io/PQQ-LUYENTAP/?club='+Number(club)+'&amp;profile='+result.uid+'">');return
-  }
+  if(result.verified)return passwordPanel(result.verified);
+  if(result.code)return passwordPanel(result.uid,result);
+  if(result.changed){modal.close();status('Đã đổi mật khẩu và kết thúc các phiên cũ của học viên.');return}
   modal.close();status('Đã lưu. Đang tải lại…');await sync();render();status('Đã lưu thành công.');
  })};
+}
+function passwordPanel(id,result={}){
+ const p=person(id);if(!p||!data.teacher)return;
+ if(!data.until&&!result.code)return show('Mật khẩu · '+p.name,'<p>Máy chủ đang dùng bản cũ. Đăng nhập lại sau khi cập nhật để xem mã mới và đổi mật khẩu.</p>'+btn('Cấp mã mới','pin',id));
+ const actions=btn('Cấp mã mới','pin',id)+btn('Đổi mật khẩu','setPin',id,'primary');
+ const current=result.code?'<label>Mã truy cập hiện tại<input id="issued" readonly value="'+esc(result.code)+'"></label>'+btn('Sao chép mã','copyCode'):'<p>'+esc(result.notice||'Bạn có thể xem lại mã do hệ thống cấp từ phiên bản mới.')+'</p>'+(result.notice?'':btn('Hiển thị mật khẩu đã cấp','showPin',id));
+ show('Mật khẩu · '+p.name,'<div class="stack">'+current+'<div class="line">'+actions+'</div><label>Liên kết đăng nhập<input readonly value="https://lelevietnam99.github.io/PQQ-LUYENTAP/?club='+Number(club)+'&amp;profile='+id+'"></label><small>Chỉ chia sẻ riêng với đúng võ sinh. Mật khẩu tự chọn không thể xem lại.</small></div>');
 }
 function submission(id){
  const w=work(uid,id);
@@ -302,7 +371,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||busy)return;
  const {act,id}=b.dataset;
  run(async()=>{
-  if(act==='exit')return leave();
+  if(act==='exit'){const logged=!!session;await leave();status(logged?'Đã đăng xuất.':'');return}
+  if(act==='retry')return location.reload();
   if(act==='preview')return preview();
   if(['student','teacher'].includes(act)){role=act;return entry()}
   if(!data)return;
@@ -322,6 +392,32 @@ document.addEventListener('click',e=>{
   }
   if(act==='submit')return submission(id);
   if(act==='review')return review(id);
+  if(act==='password'){
+   if(data.until&&Date.now()-data.until+30*86400000>=89*60000&&deviceStore===localStorage){
+    return form('Xác nhận giáo viên','<p>Nhập lại mật khẩu CLB để quản lý mã học viên. Bạn vẫn ở trong danh sách hiện tại.</p><label>Mật khẩu CLB<input name="secret" type="password" required autocomplete="off"></label>','Xác nhận',async f=>{
+     const old=session,token=(await request(clb,{action:'login',id:club,password:f.secret})).token;
+     const account=await api('teacher',{remember:true,token});
+     if(session!==old)throw Error('Phiên đã hết hạn.');
+     session=account.session;rememberDevice(account,true);data.until=deadline;expire();
+
+     return {verified:id}
+    })
+   }
+   return passwordPanel(id)
+  }
+  if(act==='copyCode'){
+   const input=$('issued');input.select();
+   try{await navigator.clipboard.writeText(input.value);b.textContent='Đã sao chép'}
+   catch{throw Error('Mã đã được chọn. Dùng lệnh Sao chép trên thiết bị.')}return
+  }
+  if(act==='showPin'){
+   const result=await api('showPin',{uid:id});
+   if(data?.teacher)passwordPanel(id,result);return
+  }
+  if(act==='setPin')return form('Đổi mật khẩu · '+person(id).name,'<p>Chọn mật khẩu riêng cho PQQ, từ 8 đến 128 ký tự. Các phiên cũ của võ sinh này sẽ hết hiệu lực.</p><label>Mật khẩu mới<input type="password" autocomplete="new-password" required minlength="8" maxlength="128" name="password"></label><label>Nhập lại mật khẩu<input type="password" autocomplete="new-password" required minlength="8" maxlength="128" name="confirm"></label>','Lưu mật khẩu',f=>{
+   if(f.password!==f.confirm)throw Error('Hai mật khẩu chưa khớp.');
+   return api('setPin',{uid:id,password:f.password})
+  });
   if(act==='pin')return form('Cấp mã · '+person(id).name,'<p>Mã và phiên đăng nhập cũ của võ sinh này sẽ hết hiệu lực.</p>','Cấp mã riêng',async()=>({...await api('pin',{uid:id}),uid:id}));
   if(act==='add')return form('Bài mới cho tất cả CLB','<label>Tên bài<input name="title" maxlength="140" required></label><label>Mô tả<textarea rows="5" name="description" maxlength="1500" required></textarea></label><label>Link hướng dẫn HTTPS<input type="url" name="url" maxlength="1000" required></label>','Đăng cho mọi võ sinh',async f=>{const r=await api('add',f);level=-1;page='path';return r});
   if(act==='read'){readAt=Date.now();localStorage.setItem('pqq-read:'+uid,readAt+'')}
@@ -342,10 +438,20 @@ setInterval(async()=>{
  }catch(e){if(g===generation&&/Phiên đã hết/.test(e.message))await leave()}
 },60000);
 async function boot(){
+ const resume=restore();
  if(guest)preview();
- else {$('actions').innerHTML=btn('Xem giáo trình','preview');status('Đang tải danh sách võ đường…')}
- try{catalog=(await request(clb+'?action=clubs')).clubs;status('')}
- catch{status('Chưa tải được võ đường. Tải lại trang để thử lại.')}
- if(!data)entry()
+ if(resume){
+  $('main').innerHTML='<p>Đang khôi phục phiên…</p>';
+  $('actions').innerHTML=btn('Đăng xuất','exit','','signout');
+ }else if(!guest){theme();$('actions').innerHTML=btn('Xem giáo trình','preview');status('Đang tải danh sách võ đường…')}
+ const clubs=request(clb+'?action=clubs').then(d=>{catalog=d.clubs}).catch(()=>{if(!data)status('Chưa tải được võ đường. Tải lại trang để thử lại.')});
+ if(resume){
+  try{await enter()}catch(e){
+   if(/Phiên đã hết/.test(e.message)){await leave(false);status('Phiên đã hết hạn. Đăng nhập lại để tiếp tục.')}
+   else if(session){$('main').innerHTML='<p>Chưa khôi phục được phiên. Kiểm tra mạng rồi thử lại.</p>'+btn('Thử lại','retry')}
+  }
+ }
+ await clubs;
+ if(!data&&!session){if(catalog.length&&$('status').textContent.startsWith('Đang tải'))status('');entry()}
 }
 boot();
