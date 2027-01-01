@@ -90,3 +90,18 @@ body[data-role=teacher]{--green:#373c8e;--line:#dfe1f4;--muted:#525b78;backgroun
 [data-role=teacher] :is(input,select,textarea){border-color:#cdd3ec}
 [data-role=teacher] dialog{color:#1e254c}
 @media(max-width:810px){.brand small{display:block;font-size:9px}.brand img{width:38px;height:38px}.signout{padding:9px 12px}}
+
+.pick{position:relative;min-width:0}
+.pick>small{display:block;margin:5px 0 0;font-size:12px}
+.searchbox{position:relative}
+.searchbox input{padding-right:46px}
+.searchbox button{position:absolute;right:3px;top:3px;bottom:3px;font-size:22px;line-height:1;padding:0 11px;background:transparent;color:var(--green)}
+.searchbox input:disabled,.searchbox button:disabled{cursor:default;background:#f3f5f6}
+.matches{position:absolute;z-index:10;top:calc(100% - 17px);left:0;right:0;border:1px solid var(--line);box-shadow:0 12px 32px #11293828;border-radius:13px;background:white;max-height:min(31vh,274px);overflow:auto;overscroll-behavior:contain;padding:6px;font-size:14px}
+.matches [role=option]{display:grid;cursor:pointer;padding:9px 12px;gap:1px;border-radius:8px}
+.matches [role=option]:hover,.matches [aria-selected=true]{background:#e7f4ed;color:var(--green)}
+[data-role=teacher] .matches [role=option]:hover,[data-role=teacher] .matches [aria-selected=true]{background:#eceeff}
+.matches small{font-size:12px}
+.refreshLists{background:transparent;color:var(--green);padding:3px 0;justify-self:start;font-size:13px}
+.pick:focus-within{z-index:11}
+.login .panel{min-width:0}
