@@ -28,7 +28,7 @@ async function run(job){
   const msg=e.name==='TypeError'||e.name==='TimeoutError'?'Không kết nối được. Kiểm tra mạng và thử lại.':e.message;
   if(/Phiên đã hết hạn/.test(msg))await leave();
   if(modal.open){$('error').textContent=msg;status('')}else status(msg);
- }finally{if($('club'))$('club').disabled=false;busy=false;if(submit)submit.disabled=false}
+ }finally{if($('login')){for(const el of $('login').elements)el.disabled=false;if(memberPicker&&!club)memberPicker.input.disabled=memberPicker.open.disabled=true;}busy=false;if(submit)submit.disabled=false}
 }
 async function request(url,body,keepalive=false){
  const r=await fetch(url,{keepalive,credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(65000),...(body?{method:'POST',body:JSON.stringify(body)}:{})});
@@ -106,13 +106,24 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDevic
 function entry(){
  viewOnly=false;theme();
  $('actions').innerHTML=btn('Xem giáo trình','preview');
- $('main').innerHTML='<div class="login"><div class="hero"><span class="eyebrow">PHẬT QUANG QUYỀN · PQQ</span><h1>'+(scanner?'Điểm danh<br>tại võ đường':'Lộ trình<br>luyện tập')+'</h1><p>'+(scanner?'Đăng nhập quản trị CLB để quét thẻ. Mỗi võ sinh được ghi một lần trong mỗi buổi.':'Theo dõi từng cấp đai, nộp bài tập và xem nhận xét của giáo viên.')+'</p><div class="line"><div class="stat"><b>19</b><small>Cấp đai</small></div><div class="stat"><b>'+total+'</b><small>Mục luyện tập</small></div></div></div><section class="panel"><nav>'+btn('Võ sinh','student','',role==='student'?'active':'')+btn('Giáo viên','teacher','',role==='teacher'?'active':'')+'</nav><h2>'+(role==='teacher'?'Quản trị CLB':'Luyện tập ngay')+'</h2><form id="login"><label>Võ đường<select required id="club"><option value="">Chọn CLB</option>'+catalog.map(c=>'<option value="'+Number(c.id)+'">'+esc(c.id+'. '+c.name)+'</option>').join('')+'</select></label>'+(role==='student'?'<label>Võ sinh<select required id="member"><option value="">Chọn CLB trước</option></select></label>':'')+'<label>'+(role==='teacher'?'Mật khẩu quản trị CLB':'Mật khẩu hoặc mã giáo viên cấp')+'<input type="password" id="secret" maxlength="256" required autocomplete="off"></label><label class="remember"><input id="remember" type="checkbox" checked>Ghi nhớ đăng nhập tối đa 30 ngày</label><small>Bỏ chọn trên máy dùng chung. Phiên tạm kéo dài tối đa 90 phút trong thẻ này.</small><button>Đăng nhập</button></form><p>'+(role==='teacher'?'Dùng mật khẩu của đúng võ đường trên CLBX.':'Chưa có mã? Nhờ giáo viên chọn tên bạn trong mục Võ sinh rồi bấm Mật khẩu → Cấp mã mới.')+'</p></section></div>';
- $('club').value=club;
- $('club').onchange=()=>{club=$('club').value;$('secret').value='';populate()};
- $('login').onsubmit=e=>{
-  e.preventDefault();const remember=$('remember').checked,pw=$('secret').value,who=$('member')?.value;$('secret').value='';
+ $('main').innerHTML='<div class="login"><div class="hero"><span class="eyebrow">PHẬT QUANG QUYỀN · PQQ</span><h1>'+(scanner?'Điểm danh<br>tại võ đường':'Lộ trình<br>luyện tập')+'</h1><p>'+(scanner?'Đăng nhập quản trị CLB để quét thẻ. Mỗi võ sinh được ghi một lần trong mỗi buổi.':'Theo dõi từng cấp đai, nộp bài tập và xem nhận xét của giáo viên.')+'</p><div class="line"><div class="stat"><b>19</b><small>Cấp đai</small></div><div class="stat"><b>'+total+'</b><small>Mục luyện tập</small></div></div></div><section class="panel"><nav>'+btn('Võ sinh','student','',role==='student'?'active':'')+btn('Giáo viên','teacher','',role==='teacher'?'active':'')+'</nav><h2>'+(role==='teacher'?'Quản trị CLB':'Luyện tập ngay')+'</h2><form id="login">'+field('club','Võ đường','Tìm tên, số CLB hoặc miền…')+(role==='student'?field('member','Võ sinh','Tìm tên hoặc mã võ sinh…'):'')+'<button type="button" id="syncLists" class="refreshLists">↻ Cập nhật danh sách</button><label>'+(role==='teacher'?'Mật khẩu quản trị CLB':'Mật khẩu hoặc mã giáo viên cấp')+'<input type="password" id="secret" maxlength="256" required autocomplete="off"></label><label class="remember"><input id="remember" type="checkbox" checked>Ghi nhớ đăng nhập tối đa 30 ngày</label><small>Bỏ chọn trên máy dùng chung. Phiên tạm kéo dài tối đa 90 phút trong thẻ này.</small><button>Đăng nhập</button></form><p>'+(role==='teacher'?'Dùng mật khẩu của đúng võ đường trên CLBX.':'Chưa có mã? Nhờ giáo viên chọn tên bạn trong mục Võ sinh rồi bấm Mật khẩu → Cấp mã mới.')+'</p></section></div>';
+ ++lookup;rosterJob=null;
+ clubPicker=picker('club',id=>{club=id;$('secret').value='';populate()});
+ memberPicker=$('member')?picker('member',()=>{$('secret').value=''}):null;
+ paintClubs();
+ if(!catalog.length||Date.now()-lastClubCheck>=180000)directory();
+ $('syncLists').onclick=async e=>{
+  const button=e.currentTarget;button.disabled=true;button.textContent='Đang cập nhật…';
+  try{await Promise.all([directory(true),populate(false)])}
+  finally{button.disabled=false;button.textContent='↻ Cập nhật danh sách'}
+ };
+  $('login').onsubmit=e=>{
+  e.preventDefault();
+  if(!$('club').value||$('club').value!==club){clubPicker.input.focus();return}
+  if(memberPicker&&!$('member').value){memberPicker.input.focus();return}
+  const remember=$('remember').checked,pw=$('secret').value,who=$('member')?.value;$('secret').value='';
   run(async()=>{
-   $('club').disabled=true;
+   for(const el of $('login').elements)el.disabled=true;
    const account=role==='teacher'?await api('teacher',{remember,token:(await request(clb,{action:'login',id:club,password:pw})).token}):await api('student',{remember,uid:who,pin:pw});
    session=account.session;
    rememberDevice(account,remember,who);
@@ -122,20 +133,168 @@ function entry(){
  };
  populate();
 }
-async function populate(){
- const box=$('member'),i=++lookup;if(!box)return;if(!club)return box.replaceChildren(new Option('Chọn CLB trước',''));
- box.replaceChildren(new Option('Đang tải…',''));
+
+const clean=s=>norm(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const clubCache='pqq-directory-3',rosterCache=id=>'pqq-roster-3:'+id;
+function cacheRead(key){
  try{
-  const d=await request(clb+'?action=view&id='+encodeURIComponent(club));
-  if(i!==lookup)return;
-  const key=r=>d.fields.find(f=>f.role===r)?.key;
-  members=d.rows.filter(r=>r.profileKey).map(r=>({id:r.profileKey,n:r.values[key('name')],y:r.values[key('birth')]}));
-  box.replaceChildren(new Option('Chọn võ sinh ('+members.length+')',''),...members.map(r=>new Option(r.n+' · '+(r.y||'—')+' · '+r.id.slice(-5),r.id)));
-  const match=members.find(r=>r.id===params.get('profile'));
-  if(match)box.value=match.id;
-  else if(!members.length)status('Giáo viên cần đăng nhập CLB lần đầu để tạo mã hồ sơ.');
- }catch{if(i===lookup)status('Chưa tải được võ sinh. Chọn lại CLB để thử lại.')}
+  const d=JSON.parse((key===clubCache?localStorage:sessionStorage).getItem(key));
+  if(d&&Date.now()-d.at<(key===clubCache?86400000:3600000)&&Array.isArray(d.rows))return d.rows
+ }catch{}
+ return null
 }
+function cacheWrite(key,rows){
+ try{(key===clubCache?localStorage:sessionStorage).setItem(key,JSON.stringify({rows,at:Date.now()}))}catch{}
+}
+function asClubs(rows){
+ const ids=new Set();
+ if(!Array.isArray(rows)||!rows.length)throw Error('Danh mục trống');
+ return rows.map(c=>{
+  const id=String(c.id);
+  if(!/^[1-9]\d{0,2}$/.test(id)||ids.has(id)||!String(c.name||'').trim())throw Error('Danh mục chưa hợp lệ');
+  ids.add(id);
+  return {id,name:String(c.name).trim(),region:String(c.region||'')}
+ })
+}
+function field(id,label,placeholder){
+ return '<div class="pick"><label for="'+id+'Text">'+label+'</label><div class="searchbox"><input id="'+id+'Text" type="search" required role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" aria-expanded="false" aria-autocomplete="list" aria-controls="'+id+'List" placeholder="'+placeholder+'"><button type="button" aria-label="Mở danh sách '+label.toLowerCase()+'" id="'+id+'Open">⌄</button></div><input type="hidden" id="'+id+'"><div class="matches" role="listbox" aria-label="'+label+'" id="'+id+'List" hidden></div><small role="status" id="'+id+'Hint"></small></div>'
+}
+function picker(id,change){
+ const input=$(id+'Text'),value=$(id),list=$(id+'List'),hint=$(id+'Hint'),open=$(id+'Open');
+ let rows=[],active=-1,options=[],empty='Chưa có dữ liệu';
+ function close(){list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1}
+ function mark(){
+  for(const [i,el] of [...list.children].entries())el.setAttribute('aria-selected',String(i===active));
+  const el=list.children[active];
+  if(el){input.setAttribute('aria-activedescendant',el.id);el.scrollIntoView({block:'nearest'})}
+  else input.removeAttribute('aria-activedescendant')
+ }
+ function draw(){
+  const q=value.value?'':clean(input.value);
+  const words=q.split(' ');
+  options=rows.filter(r=>words.every(w=>r.search.includes(w)));
+  if(q)options.sort((a,b)=>Number(b.id===q)-Number(a.id===q)||Number(b.key.startsWith(q))-Number(a.key.startsWith(q)));
+  list.replaceChildren(...options.map((r,i)=>{
+   const el=document.createElement('div');el.id=id+'Row'+i;el.setAttribute('role','option');
+   const title=document.createElement('b'),meta=document.createElement('small');
+   title.textContent=r.title;meta.textContent=r.detail;el.append(title,meta);
+   el.onmousedown=e=>e.preventDefault();el.onclick=()=>select(r);return el
+  }));
+  if(!options.length)list.textContent=rows.length?'Không có kết quả. Thử từ khóa khác.':empty;
+  active=value.value?options.findIndex(r=>r.id===value.value):-1;
+  input.setAttribute('aria-expanded','true');list.hidden=false;list.scrollTop=0;mark()
+ }
+ function select(r){
+  if(busy)return;
+  const prior=value.value;
+  value.value=r.id;input.value=r.label;input.setCustomValidity('');close();
+  if(prior!==r.id)change(r.id);input.blur()
+ }
+ input.onfocus=()=>{input.select();draw()};
+ input.onclick=()=>{if(list.hidden)draw();if(value.value)input.select()};
+ input.onblur=()=>{setTimeout(()=>{if(document.activeElement!==input)close()},140)};
+ open.onmousedown=e=>e.preventDefault();
+ open.onclick=()=>{if(!list.hidden)return close();input.focus();draw()};
+ input.oninput=()=>{
+  const old=value.value;value.value='';input.setCustomValidity('Chọn một kết quả trong danh sách.');
+  if(old)change('');draw()
+ };
+ input.onkeydown=e=>{
+  if(e.isComposing)return;
+  if(e.key==='Escape'){e.preventDefault();close();return}
+  if(['ArrowDown','ArrowUp'].includes(e.key)){
+   e.preventDefault();if(list.hidden)draw();
+   if(options.length){active=e.key==='ArrowDown'?(active+1)%options.length:active<=0?options.length-1:active-1;mark()}
+  }else if(e.key==='Enter'&&!list.hidden){
+   e.preventDefault();const choice=options[Math.max(0,active)];if(choice)select(choice)
+  }else if(e.key==='Tab'&&!value.value&&!list.hidden&&options.length===1)select(options[0])
+ };
+ return {
+  input,open,hint,close,
+  reset(){value.value='';input.value='';input.setCustomValidity('');close()},
+  update(items,wanted,message){
+   empty=message;
+   rows=items.map(r=>({...r,key:clean(r.title),search:clean(r.title+' '+r.detail+' '+r.id)}));
+   const before=value.value;
+   const match=rows.find(r=>r.id===(before||(!input.value&&wanted)));
+   if(match){input.value=match.label;value.value=match.id;input.setCustomValidity('')}
+   else if(before){this.reset();change('');$('secret').value=''}
+   if(!list.hidden)draw()
+  }
+ }
+}
+let clubPicker,memberPicker,clubJob,rosterJob,rosterFor='',lastCheck=0,lastClubCheck=0;
+function paintClubs(note){
+ if(!clubPicker||!clubPicker.input.isConnected)return;
+ clubPicker.update(catalog.map(c=>({id:c.id,title:c.id+'. '+c.name,detail:c.region,label:c.id+'. '+c.name})),club,'Đang tải võ đường…');
+ clubPicker.hint.textContent=note||(catalog.length?catalog.length+' võ đường · Tìm theo tên, số hoặc miền':'Đang tải danh sách…')
+}
+function paintMembers(note){
+ if(!memberPicker||!memberPicker.input.isConnected)return;
+ memberPicker.update(members.map(m=>({id:m.id,title:m.n,detail:[m.belt,m.id.slice(-5)].filter(Boolean).join(' · '),label:m.n+' · '+m.id.slice(-5)})),params.get('profile'),'Đang kiểm tra danh sách…');
+ memberPicker.hint.textContent=note||(members.length?members.length+' võ sinh · Tìm theo tên hoặc mã':'Chưa có hồ sơ có mã. Liên hệ giáo viên để kiểm tra.')
+}
+async function directory(force=false){
+ if(clubJob)return clubJob;
+ lastClubCheck=Date.now();
+
+ const live=request(clb+'?action=clubs').then(d=>asClubs(d.clubs));
+ let done=false;
+ const fromFile=async url=>{
+  const r=await fetch(url,{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Error('JSON');
+  return asClubs(await r.json())
+ };
+ if(!catalog.length&&!force){
+  fromFile('clubs.json').catch(()=>fromFile('https://raw.githubusercontent.com/lelevietnam99/PQQ-LUYENTAP/main/clubs.json')).then(rows=>{
+   if(done||catalog.length)return;
+   catalog=rows;cacheWrite(clubCache,rows);paintClubs()
+  }).catch(()=>{})
+ }
+ clubJob=live.then(rows=>{
+  done=true;catalog=rows;cacheWrite(clubCache,rows);paintClubs(force?'Đã cập nhật '+rows.length+' võ đường.':'')
+ }).catch(async()=>{
+  try{
+   const latest=await fromFile('https://raw.githubusercontent.com/lelevietnam99/PQQ-LUYENTAP/main/clubs.json');
+   done=true;catalog=latest;cacheWrite(clubCache,latest);
+  }catch{}
+  paintClubs(catalog.length?'Đang dùng danh sách đã lưu.':'Chưa tải được võ đường. Bấm Cập nhật danh sách.')
+ }).finally(()=>{clubJob=null});
+ return clubJob
+}
+function populate(reset=true){
+ const current=memberPicker,id=club;
+ if(!current)return;
+ if(!reset&&rosterJob&&rosterFor===id)return rosterJob;
+ const i=++lookup;
+ if(reset){
+  current.reset();members=id?cacheRead(rosterCache(id))||[]:[];
+  current.input.disabled=current.open.disabled=!id;
+  paintMembers(!id?'Chọn võ đường trước.':members.length?'Đang kiểm tra thay đổi…':'Đang tải, bạn có thể gõ tên trước…')
+ }
+ if(!id){rosterJob=null;return}
+ lastCheck=Date.now();rosterFor=id;
+ const valid=()=>i===lookup&&current===memberPicker&&current.input.isConnected&&id===club;
+ rosterJob=request(clb+'?action=view&id='+encodeURIComponent(id)).then(d=>{
+  if(!valid())return;
+  if(String(d.club.id)!==id)throw Error('Sai võ đường');
+  const key=r=>d.fields.find(f=>f.role===r)?.key;
+  const name=key('name'),belt=key('belt');
+  if(!name||!Array.isArray(d.rows))throw Error('Sai định dạng');
+  members=d.rows.filter(r=>/^p[a-f0-9]{24}$/.test(r.profileKey)&&r.values[name]).map(r=>({id:r.profileKey,n:String(r.values[name]),belt:String(r.values[belt]||'')}));
+  cacheWrite(rosterCache(id),members);paintMembers()
+ }).catch(()=>{if(valid())paintMembers(members.length?'Đang dùng bản đã lưu. Bấm Cập nhật danh sách để thử lại.':'Chưa tải được võ sinh. Bấm Cập nhật danh sách để thử lại.')})
+ .finally(()=>{if(i===lookup)rosterJob=null});
+ return rosterJob
+}
+function checkLists(){
+ if(document.hidden||busy||session||!$('login'))return;
+ if(Date.now()-lastClubCheck>=180000)directory(true);
+ if(memberPicker&&club&&Date.now()-lastCheck>=65000)populate(false)
+}
+setInterval(checkLists,15000);
+document.addEventListener('visibilitychange',checkLists);
+window.addEventListener('online',checkLists);
 async function leave(revoke=true){
  clearTimeout(expires);generation++;const old=session;
  if(old&&deviceStore&&stored(deviceStore)?.session===old)deviceStore.removeItem(deviceKey);
@@ -438,20 +597,19 @@ setInterval(async()=>{
  }catch(e){if(g===generation&&/Phiên đã hết/.test(e.message))await leave()}
 },60000);
 async function boot(){
+ try{catalog=asClubs(cacheRead(clubCache))}catch{}
  const resume=restore();
  if(guest)preview();
  if(resume){
   $('main').innerHTML='<p>Đang khôi phục phiên…</p>';
   $('actions').innerHTML=btn('Đăng xuất','exit','','signout');
- }else if(!guest){theme();$('actions').innerHTML=btn('Xem giáo trình','preview');status('Đang tải danh sách võ đường…')}
- const clubs=request(clb+'?action=clubs').then(d=>{catalog=d.clubs}).catch(()=>{if(!data)status('Chưa tải được võ đường. Tải lại trang để thử lại.')});
+ }else if(!guest)entry();
  if(resume){
   try{await enter()}catch(e){
    if(/Phiên đã hết/.test(e.message)){await leave(false);status('Phiên đã hết hạn. Đăng nhập lại để tiếp tục.')}
    else if(session){$('main').innerHTML='<p>Chưa khôi phục được phiên. Kiểm tra mạng rồi thử lại.</p>'+btn('Thử lại','retry')}
   }
  }
- await clubs;
- if(!data&&!session){if(catalog.length&&$('status').textContent.startsWith('Đang tải'))status('');entry()}
+
 }
 boot();
