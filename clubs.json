@@ -1,0 +1,287 @@
+[
+  {
+    "id": 1,
+    "name": "CLB Bảo Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 2,
+    "name": "CLB Phúc Minh",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 3,
+    "name": "CLB Đại học Ngân hàng",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 4,
+    "name": "CLB Đăng Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 5,
+    "name": "CLB Định Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 6,
+    "name": "CLB Linh Thông",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 7,
+    "name": "CLB Long Đức - Võ Đường Phước Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 8,
+    "name": "CLB Nguyễn Bỉnh Khiêm",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 9,
+    "name": "CLB Nguyễn Trãi",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 10,
+    "name": "CLB Phước Quang - Võ Đường Phước Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 11,
+    "name": "CLB Phước Quang 2 - Võ Đường Phước Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 12,
+    "name": "CLB Quang Phúc",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 13,
+    "name": "CLB Quận 7",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 14,
+    "name": "CLB Quân khu 7 - Lớp 357",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 15,
+    "name": "CLB Tây Ninh",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 16,
+    "name": "CLB Thái Minh",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 17,
+    "name": "CLB Trần Đại Nghĩa",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 18,
+    "name": "CLB Xuân Lộc - Võ Đường Phước Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 19,
+    "name": "Võ đường Hồng Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 20,
+    "name": "Võ đường Hồng Quang - CLB Bửu Lâm",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 21,
+    "name": "Võ Đường Trí Vũ",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 22,
+    "name": "CLB Võ cổ truyền Chùa Huệ Lâm",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 23,
+    "name": "CLB Khánh Minh - Gia Lai",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 24,
+    "name": "CLB võ cổ truyền Tiến Quang",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 25,
+    "name": "CLB võ cổ truyền TP Vinh 1",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 26,
+    "name": "CLB võ cổ truyền TP Vinh 2",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 27,
+    "name": "CLB Võ cổ truyền Vũ Minh",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 28,
+    "name": "CLB võ cổ truyền Xanh Tuệ Đức",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 29,
+    "name": "Võ đường Viên Quang",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 30,
+    "name": "CLB Bắc Ninh",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 31,
+    "name": "CLB Đông Quang",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 32,
+    "name": "CLB Hải Dương",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 33,
+    "name": "CLB Hải Lâm",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 34,
+    "name": "CLB Hải Phòng",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 35,
+    "name": "CLB Hoàng Xá",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 36,
+    "name": "CLB Hưng Long - Thái Bình",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 37,
+    "name": "CLB Linh Quang",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 38,
+    "name": "CLB Linh Sơn - Thái Nguyên",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 39,
+    "name": "CLB Mễ Trì",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 40,
+    "name": "CLB Ninh Bình",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 41,
+    "name": "CLB Trung Minh",
+    "region": "Miền Bắc"
+  },
+  {
+    "id": 42,
+    "name": "CLB Võ cổ truyền chùa Hương Lâm",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 43,
+    "name": "CLB võ cổ truyền Kim Liên",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 44,
+    "name": "CLB võ cổ truyền Việt Nam tại Nhật Bản - Khu vực Kanagawa",
+    "region": "Nước Ngoài"
+  },
+  {
+    "id": 45,
+    "name": "CLB võ cổ truyền Việt Nam tại Nhật Bản - Osaka",
+    "region": "Nước Ngoài"
+  },
+  {
+    "id": 46,
+    "name": "CLB Quân khu 7 - Lớp 246",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 47,
+    "name": "CLB Đạo Minh",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 48,
+    "name": "CLB VCT Việt Nam tại Hàn Quốc - Tổ Deagu",
+    "region": "Nước Ngoài"
+  },
+  {
+    "id": 49,
+    "name": "CLB Huy Minh - Quảng Ngãi",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 50,
+    "name": "CLB võ cổ truyền Việt Nam tại Nhật Bản - Khu vực Aichi",
+    "region": "Nước Ngoài"
+  },
+  {
+    "id": 51,
+    "name": "CLB Linh Bửu - Võ Đường Phước Quang",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 52,
+    "name": "CLB Pháp Minh",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 53,
+    "name": "CLB Thiện Minh",
+    "region": "Miền Nam"
+  },
+  {
+    "id": 54,
+    "name": "CLB Phong Minh - Đắk Lắk",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 55,
+    "name": "CLB Trí Minh - Malaysia",
+    "region": "Nước Ngoài"
+  },
+  {
+    "id": 56,
+    "name": "CLB Tân Ninh - Đà Nẵng",
+    "region": "Miền Trung"
+  },
+  {
+    "id": 57,
+    "name": "Võ đường Đạo Quang",
+    "region": "Miền Trung"
+  }
+]
