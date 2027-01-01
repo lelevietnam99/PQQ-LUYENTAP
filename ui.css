@@ -71,3 +71,22 @@ canvas{display:block;width:min(320px,100%);margin:auto;box-shadow:0 6px 26px #17
 footer.wrap{padding:26px 0;text-align:center}
 [hidden]{display:none!important}
 @media(max-width:810px){.grid,.login{grid-template-columns:1fr;gap:14px}.login{margin:0 auto}.login .hero{padding:22px;gap:7px}.panel,.hero,dialog,.login .panel{padding:17px}.route{display:flex;position:static;overflow-x:auto;padding:5px;scroll-snap-type:x proximity}.route button{flex:none;max-width:205px;scroll-snap-align:start}.brand{font-size:17px}header{margin-bottom:15px}.stat{padding:10px;min-width:75px}.stat b{font-size:19px}button,.btn{padding:10px 11px}nav button{flex:auto}.stat small{font-size:12px}.item{padding:10px}.brand small{letter-spacing:1px}.hero .line{gap:6px}.hero p{font-size:14px}}
+
+.remember{display:flex;align-items:center;gap:9px;cursor:pointer}
+.remember input{width:19px;height:19px;accent-color:var(--green);margin:0}
+.remember+small{margin-top:-9px;font-size:13px}
+.signout{background:#fff;color:#983d35;border:1px solid #e7c8bf}
+.signout:hover{background:#fff0ed;filter:none}
+#issued{font:600 20px/1.6 monospace;text-align:center;letter-spacing:.07em}
+body[data-role=teacher]{--green:#373c8e;--line:#dfe1f4;--muted:#525b78;background:radial-gradient(ellipse at 100% 0,#e0e6ff,transparent 66%),#f4f5fc;color:#1e254c}
+[data-role=teacher] .hero{background:radial-gradient(circle at 89% 20%,#5959b0,transparent 48%),linear-gradient(130deg,#191e4e,#343f8a)}
+[data-role=teacher] .hero p,[data-role=teacher] .hero small{color:#e4e9ff}
+[data-role=teacher] .brand small,[data-role=teacher] a{color:#444b9b}
+[data-role=teacher] :is(.ghost,nav button,.num,.strip a){background:#eef0ff;color:#333d85}
+[data-role=teacher] .active{color:white;background:#3b429b}
+[data-role=teacher] .active .num{background:#d4dbff;color:#242962}
+[data-role=teacher] .route button.active{background:#383f8c;color:white}
+[data-role=teacher] progress{accent-color:#494fa1}
+[data-role=teacher] :is(input,select,textarea){border-color:#cdd3ec}
+[data-role=teacher] dialog{color:#1e254c}
+@media(max-width:810px){.brand small{display:block;font-size:9px}.brand img{width:38px;height:38px}.signout{padding:9px 12px}}
